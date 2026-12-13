@@ -212,9 +212,9 @@ fun SettingsScreen(
                     value = baseUrlInput,
                     onValueChange = { baseUrlInput = it.trim() },
                     placeholder = AppConfig.DEFAULT_BASE_URL,
-                    minHeight = 50.dp,
-                    maxLines = 1,
-                    singleLine = true
+                    minHeight = 62.dp,
+                    maxLines = 2,
+                    singleLine = false
                 )
                 Spacer(Modifier.height(9.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

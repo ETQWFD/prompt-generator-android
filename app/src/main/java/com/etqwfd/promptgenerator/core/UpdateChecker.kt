@@ -24,6 +24,14 @@ class UpdateChecker(
         .callTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    private val redirectClient = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .callTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
     private val _available = MutableStateFlow<UpdateRelease?>(null)
     val available = _available.asStateFlow()
 
@@ -64,7 +72,7 @@ class UpdateChecker(
                 val body = response.body?.string().orEmpty()
                 when {
                     response.code == 404 -> UpdateResult.Failure("仓库尚未发布 Release，当前已是最新开发版本。")
-                    response.code == 403 -> UpdateResult.Failure("GitHub API 请求受限（可能触发频率限制），请稍后再试。")
+                    response.code == 403 -> checkViaReleasePage()
                     !response.isSuccessful -> UpdateResult.Failure("检查更新失败（HTTP ${response.code}）。")
                     else -> {
                         val root = runCatching { JSONObject(body) }
@@ -95,6 +103,43 @@ class UpdateChecker(
         } finally {
             settingsRepository.updateTimestamp(KEY_LAST_CHECK, System.currentTimeMillis())
             _checking.value = false
+        }
+    }
+
+    /**
+     * GitHub API 对匿名 IP 有每小时 60 次的限制。触发 403 时改为读取
+     * github.com/.../releases/latest 的 302 跳转地址，仍然可以判断版本。
+     */
+    private fun checkViaReleasePage(): UpdateResult {
+        val request = Request.Builder()
+            .url(AppConfig.GITHUB_RELEASES_URL + "/latest")
+            .get()
+            .header("User-Agent", "PromptGeneratorAndroid/$currentVersion")
+            .build()
+        return try {
+            redirectClient.newCall(request).execute().use { response ->
+                val location = response.header("Location").orEmpty()
+                val tag = location.substringAfterLast("/tag/", "")
+                    .substringBefore("?")
+                    .takeIf { it.isNotBlank() }
+                    ?: return UpdateResult.Failure("GitHub API 请求受限，且无法读取发布页版本号，请稍后再试。")
+                val release = UpdateRelease(
+                    tagName = tag,
+                    name = tag,
+                    body = "",
+                    htmlUrl = location,
+                    downloadUrl = AppConfig.GITHUB_RELEASES_URL
+                )
+                if (isNewer(release.version, currentVersion)) {
+                    _available.value = release
+                    UpdateResult.Available(release)
+                } else {
+                    _available.value = null
+                    UpdateResult.UpToDate(currentVersion)
+                }
+            }
+        } catch (e: Exception) {
+            UpdateResult.Failure("GitHub API 请求受限，发布页检查也失败：${e.message ?: "网络错误"}")
         }
     }
 
