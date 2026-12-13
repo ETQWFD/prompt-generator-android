@@ -4,10 +4,10 @@ import java.util.UUID
 
 object AppConfig {
     const val DEFAULT_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3/chat/completions"
-    const val GITHUB_REPOSITORY = "ETQWFD/prompt-generator"
-    const val GITHUB_REPOSITORY_URL = "https://github.com/ETQWFD/prompt-generator"
-    const val GITHUB_RELEASES_URL = "https://github.com/ETQWFD/prompt-generator/releases"
-    const val GITHUB_RELEASES_API = "https://api.github.com/repos/ETQWFD/prompt-generator/releases/latest"
+    const val GITHUB_REPOSITORY = "ETQWFD/prompt-generator-android"
+    const val GITHUB_REPOSITORY_URL = "https://github.com/ETQWFD/prompt-generator-android"
+    const val GITHUB_RELEASES_URL = "https://github.com/ETQWFD/prompt-generator-android/releases"
+    const val GITHUB_RELEASES_API = "https://api.github.com/repos/ETQWFD/prompt-generator-android/releases/latest"
     const val DEFAULT_MODEL = "doubao-seed-1-6-250615"
     const val VISION_FALLBACK_MODEL = "doubao-seed-1-6-flash-250615"
 }
