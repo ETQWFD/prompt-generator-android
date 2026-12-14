@@ -170,10 +170,16 @@ class ArkClient {
                 }
                 val source = response.body?.source()
                     ?: throw ArkException("服务响应为空，请稍后重试。", retryable = true)
+                var sawSseData = false
+                val rawBuffer = StringBuilder()
                 while (true) {
                     currentCoroutineContext().ensureActive()
                     val line = source.readUtf8Line() ?: break
-                    if (!line.startsWith("data:")) continue
+                    if (!line.startsWith("data:")) {
+                        if (!sawSseData) rawBuffer.append(line).append('\n')
+                        continue
+                    }
+                    sawSseData = true
                     val payload = line.removePrefix("data:").trim()
                     if (payload == "[DONE]") return
                     if (payload.isBlank()) continue
@@ -191,6 +197,24 @@ class ArkClient {
                         else -> ""
                     }
                     if (content.isNotEmpty()) onChunk(content)
+                }
+                // 部分中转忽略 stream=true，直接返回一次性 JSON，这里做兼容解析。
+                if (!sawSseData) {
+                    val text = rawBuffer.toString().trim()
+                    if (text.isNotEmpty()) {
+                        val json = runCatching { JSONObject(text) }.getOrNull()
+                        if (json != null) {
+                            json.optJSONObject("error")?.let { error ->
+                                throw ArkException(error.optString("message", "接口返回错误"))
+                            }
+                            val content = json.optJSONArray("choices")
+                                ?.optJSONObject(0)
+                                ?.optJSONObject("message")
+                                ?.optString("content")
+                                .orEmpty()
+                            if (content.isNotEmpty()) onChunk(content)
+                        }
+                    }
                 }
             }
         } finally {
@@ -245,11 +269,26 @@ class ArkClient {
             .build()
     }
 
+    /**
+     * 兼容三类填写方式：
+     * 1. 完整地址  https://host/v1/chat/completions
+     * 2. 版本根路径 https://host/v1、https://ark.cn-beijing.volces.com/api/v3
+     * 3. 仅域名     https://host（自动补 /v1/chat/completions，适配绝大多数中转）
+     */
     private fun normalizedEndpoint(raw: String): String {
-        var value = raw.trim().ifBlank { AppConfig.DEFAULT_BASE_URL }
+        var value = raw.trim().ifBlank { AppConfig.DEFAULT_BASE_URL }.trimEnd('/')
         if (value.endsWith("/chat/completions")) return value
-        if (value.endsWith("/")) value += "chat/completions" else value += "/chat/completions"
-        return value
+        val knownVersionSuffix = value.endsWith("/v1") ||
+            value.endsWith("/api/v3") ||
+            value.endsWith("/api/v4") ||
+            value.endsWith("/openai/v1")
+        if (knownVersionSuffix) return "$value/chat/completions"
+        // 已带自定义版本段（如 /v2、/api），直接追加对话路径
+        val lastSegment = value.substringAfterLast('/')
+        if (lastSegment.startsWith("v") && lastSegment.drop(1).toIntOrNull() != null) {
+            return "$value/chat/completions"
+        }
+        return "$value/v1/chat/completions"
     }
 
     private fun httpException(code: Int, body: String): ArkException {

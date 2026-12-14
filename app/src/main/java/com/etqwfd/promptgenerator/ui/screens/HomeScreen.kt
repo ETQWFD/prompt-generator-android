@@ -25,7 +25,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +56,7 @@ private val homeTabs = listOf(
     HomeTab("我的", Icons.Rounded.Person)
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     container: AppContainer,
@@ -61,6 +67,17 @@ fun HomeScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val palette = iosPalette()
     val stateHolder = rememberSaveableStateHolder()
+    // Pager 会预组合相邻页面，并在切换时复用已组合的内容；
+    // 相比每次重建整棵页面树，点按底栏后不再有明显掉帧。
+    val pagerState = rememberPagerState(initialPage = 0) { homeTabs.size }
+    LaunchedEffect(selectedTab) {
+        if (pagerState.currentPage != selectedTab) {
+            pagerState.animateScrollToPage(
+                page = selectedTab,
+                animationSpec = tween(durationMillis = 220)
+            )
+        }
+    }
 
     Scaffold(
         containerColor = palette.background,
@@ -126,15 +143,21 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(bottom = padding.calculateBottomPadding())
         ) {
-            // 底部标签切换不做双页面叠加动画，避免旧页与新页同时测量/绘制造成卡顿。
-            // SaveableStateHolder 保留各页输入与滚动位置，回切时无需重建状态。
-            stateHolder.SaveableStateProvider(selectedTab) {
-                when (selectedTab) {
-                    0 -> GenerateScreen(container, factory, onNavigate, onToast)
-                    1 -> OptimizeScreen(container, factory, onNavigate, onToast)
-                    2 -> ImageScreen(container, factory, onNavigate, onToast)
-                    3 -> ToolsScreen(container, factory, onNavigate, onToast)
-                    else -> ProfileScreen(container, factory, onNavigate, onToast)
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = false,
+                beyondBoundsPageCount = 1,
+                key = { page -> page }
+            ) { page ->
+                stateHolder.SaveableStateProvider(page) {
+                    when (page) {
+                        0 -> GenerateScreen(container, factory, onNavigate, onToast)
+                        1 -> OptimizeScreen(container, factory, onNavigate, onToast)
+                        2 -> ImageScreen(container, factory, onNavigate, onToast)
+                        3 -> ToolsScreen(container, factory, onNavigate, onToast)
+                        else -> ProfileScreen(container, factory, onNavigate, onToast)
+                    }
                 }
             }
         }

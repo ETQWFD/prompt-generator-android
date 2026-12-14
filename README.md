@@ -124,6 +124,14 @@
 
 > 外部接口的计费、内容审核与图片版权由对应服务商负责。应用只负责发送请求、解析结果与展示图片。
 
+## 第三方中转与外部生图
+
+- 设置页「接口线路」可一键切换 **火山方舟 / OpenAI / 中转**，也可手动填写任意 OpenAI 兼容地址。
+- 地址支持三种写法：`https://host`、`https://host/v1`、`https://host/v1/chat/completions`，应用会自动规范化。
+- 部分中转忽略 `stream=true` 返回整段 JSON，客户端会自动识别并一次性输出。
+- 「工具 → 外部生图」支持 OpenAI Images、Nightmare 通用 JSON、SD WebUI、自定义请求模板四种协议。
+- 「发送到 Nightmare」可把提示语与负面词直投 NERT/Nightmare 应用，未安装时回退系统分享面板。
+
 ## 构建
 
 环境要求：

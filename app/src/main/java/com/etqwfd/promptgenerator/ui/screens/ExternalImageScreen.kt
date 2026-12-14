@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +60,7 @@ import com.etqwfd.promptgenerator.ui.components.PrimaryButton
 import com.etqwfd.promptgenerator.ui.components.SecondaryButton
 import com.etqwfd.promptgenerator.ui.components.SectionHeader
 import com.etqwfd.promptgenerator.ui.theme.iosPalette
+import com.etqwfd.promptgenerator.util.NightmareBridge
 import com.etqwfd.promptgenerator.util.copyText
 import com.etqwfd.promptgenerator.util.openUrl
 import com.etqwfd.promptgenerator.util.shareText
@@ -226,6 +228,21 @@ fun ExternalImageScreen(
                 enabled = !ui.loading && ui.prompt.isNotBlank(),
                 loading = ui.loading,
                 icon = Icons.Rounded.AutoAwesome,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(10.dp))
+            SecondaryButton(
+                text = "发送到 Nightmare",
+                icon = Icons.Rounded.Send,
+                onClick = {
+                    val bridge = NightmareBridge.send(context, ui.prompt, ui.negativePrompt)
+                    onToast(
+                        if (bridge.delivered) "已发送到 Nightmare（${bridge.targetPackage}）"
+                        else "已打开分享面板，可选择 Nightmare 接收提示语"
+                    )
+                },
+                enabled = ui.prompt.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             )
 

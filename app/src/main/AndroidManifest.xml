@@ -8,6 +8,14 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
+        <package android:name="com.etqwfd.nert" />
+        <package android:name="com.etqwfd.nightmare" />
+        <package android:name="com.nert.et" />
+        <package android:name="com.nightmare.et" />
     </queries>
 
     <application

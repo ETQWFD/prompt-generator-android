@@ -137,7 +137,7 @@ fun SettingsScreen(
         )
 
         Column(Modifier.padding(horizontal = 20.dp)) {
-            SectionHeader("火山方舟 API")
+            SectionHeader("大模型接口 · 方舟 / 中转")
             Spacer(Modifier.height(8.dp))
             GlassCard(padding = PaddingValues(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -158,7 +158,7 @@ fun SettingsScreen(
                         IOSTextField(
                             value = keyInput,
                             onValueChange = { keyInput = it.trim() },
-                            placeholder = "粘贴火山方舟 API Key",
+                            placeholder = "粘贴 API Key（方舟或中转）",
                             minHeight = 50.dp,
                             maxLines = 1,
                             singleLine = true,
@@ -221,6 +221,54 @@ fun SettingsScreen(
                         lineHeight = 18.sp
                     )
                 }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            SectionHeader("接口线路")
+            Spacer(Modifier.height(8.dp))
+            GlassCard(padding = PaddingValues(16.dp)) {
+                Text(
+                    "一键填入常见线路，填入后仍可手动修改地址与模型。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.secondaryLabel
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IOSChip(
+                        text = "火山方舟",
+                        selected = baseUrlInput.contains("volces.com"),
+                        onClick = {
+                            baseUrlInput = AppConfig.DEFAULT_BASE_URL.removeSuffix("/chat/completions")
+                            modelInput = AppConfig.DEFAULT_MODEL
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    IOSChip(
+                        text = "OpenAI",
+                        selected = baseUrlInput.contains("api.openai.com"),
+                        onClick = {
+                            baseUrlInput = "https://api.openai.com/v1"
+                            modelInput = "gpt-4o-mini"
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    IOSChip(
+                        text = "中转",
+                        selected = baseUrlInput.contains("your-relay"),
+                        onClick = {
+                            baseUrlInput = "https://your-relay.com/v1"
+                            modelInput = "gpt-4o-mini"
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(9.dp))
+                Text(
+                    "中转一般填 https://你的域名/v1，应用会自动补全 /chat/completions；只填域名也会自动加 /v1。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.tertiaryLabel,
+                    lineHeight = 17.sp
+                )
             }
 
             Spacer(Modifier.height(18.dp))
