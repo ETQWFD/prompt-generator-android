@@ -144,6 +144,8 @@ data class AppSettings(
     val baseUrl: String = AppConfig.DEFAULT_BASE_URL,
     val modelId: String = AppConfig.DEFAULT_MODEL,
     val externalImage: ExternalImageConfig = ExternalImageConfig(),
+    val imageApp: ImageAppConfig = ImageAppConfig(),
+    val nightmare: NightmareConfig = NightmareConfig(),
     val appearance: AppAppearance = AppAppearance.SYSTEM,
     val autoCheckUpdate: Boolean = true
 ) {

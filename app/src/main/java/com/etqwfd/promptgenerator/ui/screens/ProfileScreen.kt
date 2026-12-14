@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.CollectionsBookmark
@@ -218,6 +220,20 @@ fun ProfileScreen(
                         }
                     },
                     onClick = { vm.checkUpdate() }
+                )
+                CardDivider(Modifier.padding(start = 58.dp))
+                SettingsRow(
+                    icon = Icons.Rounded.Apps,
+                    title = "图片调用软件",
+                    subtitle = "豆包 / 夸克生图与今日额度",
+                    onClick = { onNavigate("image-app") }
+                )
+                CardDivider(Modifier.padding(start = 58.dp))
+                SettingsRow(
+                    icon = Icons.Rounded.Bolt,
+                    title = "Nightmare 连接",
+                    subtitle = "包名、HTTP 端点与直投测试",
+                    onClick = { onNavigate("nightmare") }
                 )
                 CardDivider(Modifier.padding(start = 58.dp))
                 SettingsRow(

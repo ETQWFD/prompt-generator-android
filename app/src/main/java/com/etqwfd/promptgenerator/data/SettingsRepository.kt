@@ -11,6 +11,7 @@ class SettingsRepository(context: Context) {
         context.getSharedPreferences("prompt_generator_settings", Context.MODE_PRIVATE)
     private val secureKeyStore = SecureKeyStore()
     private val externalSecureKeyStore = SecureKeyStore("external_image_api_key_v1")
+    private val quotaSecureKeyStore = SecureKeyStore("image_app_quota_key_v1")
 
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -44,6 +45,26 @@ class SettingsRepository(context: Context) {
             customImagePath = prefs.getString(KEY_EXTERNAL_IMAGE_PATH, null)
                 ?.takeIf { it.isNotBlank() } ?: ExternalImageConfig().customImagePath
         )
+        val quotaKey = runCatching {
+            quotaSecureKeyStore.decrypt(prefs.getString(KEY_QUOTA_API_KEY, "").orEmpty())
+        }.getOrDefault("")
+        val imageApp = ImageAppConfig(
+            target = ImageAppTarget.fromName(prefs.getString(KEY_IMAGE_APP_TARGET, null)),
+            quotaEndpoint = prefs.getString(KEY_QUOTA_ENDPOINT, "").orEmpty(),
+            quotaApiKey = quotaKey,
+            imagePath = prefs.getString(KEY_QUOTA_IMAGE_PATH, "images").orEmpty().ifBlank { "images" },
+            videoPath = prefs.getString(KEY_QUOTA_VIDEO_PATH, "videos").orEmpty().ifBlank { "videos" },
+            totalImagePath = prefs.getString(KEY_QUOTA_TOTAL_IMAGE_PATH, "").orEmpty(),
+            totalVideoPath = prefs.getString(KEY_QUOTA_TOTAL_VIDEO_PATH, "").orEmpty(),
+            manualImages = prefs.getInt(KEY_QUOTA_MANUAL_IMAGES, -1).takeIf { it >= 0 },
+            manualVideos = prefs.getInt(KEY_QUOTA_MANUAL_VIDEOS, -1).takeIf { it >= 0 },
+            manualDate = prefs.getString(KEY_QUOTA_MANUAL_DATE, "").orEmpty()
+        )
+        val nightmare = NightmareConfig(
+            packageName = prefs.getString(KEY_NIGHTMARE_PACKAGE, null)
+                ?.takeIf { it.isNotBlank() } ?: NightmareConfig().packageName,
+            endpoint = prefs.getString(KEY_NIGHTMARE_ENDPOINT, "").orEmpty()
+        )
         return AppSettings(
             apiKey = apiKey,
             baseUrl = prefs.getString(KEY_BASE_URL, AppConfig.DEFAULT_BASE_URL)?.takeIf { it.isNotBlank() }
@@ -51,6 +72,8 @@ class SettingsRepository(context: Context) {
             modelId = prefs.getString(KEY_MODEL, AppConfig.DEFAULT_MODEL)?.takeIf { it.isNotBlank() }
                 ?: AppConfig.DEFAULT_MODEL,
             externalImage = externalImage,
+            imageApp = imageApp,
+            nightmare = nightmare,
             appearance = appearance,
             autoCheckUpdate = prefs.getBoolean(KEY_AUTO_UPDATE, true)
         )
@@ -89,6 +112,36 @@ class SettingsRepository(context: Context) {
         _settings.value = _settings.value.copy(externalImage = config.copy(apiKey = config.apiKey.trim()))
     }
 
+    fun saveImageApp(config: ImageAppConfig) {
+        val encrypted = runCatching { quotaSecureKeyStore.encrypt(config.quotaApiKey.trim()) }.getOrDefault("")
+        prefs.edit()
+            .putString(KEY_IMAGE_APP_TARGET, config.target.name)
+            .putString(KEY_QUOTA_ENDPOINT, config.quotaEndpoint.trim())
+            .putString(KEY_QUOTA_API_KEY, encrypted)
+            .putString(KEY_QUOTA_IMAGE_PATH, config.imagePath.trim())
+            .putString(KEY_QUOTA_VIDEO_PATH, config.videoPath.trim())
+            .putString(KEY_QUOTA_TOTAL_IMAGE_PATH, config.totalImagePath.trim())
+            .putString(KEY_QUOTA_TOTAL_VIDEO_PATH, config.totalVideoPath.trim())
+            .putInt(KEY_QUOTA_MANUAL_IMAGES, config.manualImages ?: -1)
+            .putInt(KEY_QUOTA_MANUAL_VIDEOS, config.manualVideos ?: -1)
+            .putString(KEY_QUOTA_MANUAL_DATE, config.manualDate)
+            .apply()
+        _settings.value = _settings.value.copy(imageApp = config.copy(quotaApiKey = config.quotaApiKey.trim()))
+    }
+
+    fun saveManualQuota(images: Int?, videos: Int?) {
+        val current = _settings.value.imageApp
+        saveImageApp(current.copy(manualImages = images, manualVideos = videos, manualDate = ImageAppConfig.today()))
+    }
+
+    fun saveNightmare(config: NightmareConfig) {
+        prefs.edit()
+            .putString(KEY_NIGHTMARE_PACKAGE, config.packageName.trim())
+            .putString(KEY_NIGHTMARE_ENDPOINT, config.endpoint.trim())
+            .apply()
+        _settings.value = _settings.value.copy(nightmare = config.copy(packageName = config.packageName.trim(), endpoint = config.endpoint.trim()))
+    }
+
     fun saveAppearance(appearance: AppAppearance) {
         prefs.edit().putString(KEY_APPEARANCE, appearance.name).apply()
         _settings.value = _settings.value.copy(appearance = appearance)
@@ -118,5 +171,17 @@ class SettingsRepository(context: Context) {
         const val KEY_EXTERNAL_IMAGE_SIZE = "external_image_size"
         const val KEY_EXTERNAL_IMAGE_BODY = "external_image_body"
         const val KEY_EXTERNAL_IMAGE_PATH = "external_image_path"
+        const val KEY_IMAGE_APP_TARGET = "image_app_target"
+        const val KEY_QUOTA_ENDPOINT = "image_app_quota_endpoint"
+        const val KEY_QUOTA_API_KEY = "image_app_quota_key_encrypted"
+        const val KEY_QUOTA_IMAGE_PATH = "image_app_quota_image_path"
+        const val KEY_QUOTA_VIDEO_PATH = "image_app_quota_video_path"
+        const val KEY_QUOTA_TOTAL_IMAGE_PATH = "image_app_quota_total_image_path"
+        const val KEY_QUOTA_TOTAL_VIDEO_PATH = "image_app_quota_total_video_path"
+        const val KEY_QUOTA_MANUAL_IMAGES = "image_app_quota_manual_images"
+        const val KEY_QUOTA_MANUAL_VIDEOS = "image_app_quota_manual_videos"
+        const val KEY_QUOTA_MANUAL_DATE = "image_app_quota_manual_date"
+        const val KEY_NIGHTMARE_PACKAGE = "nightmare_package"
+        const val KEY_NIGHTMARE_ENDPOINT = "nightmare_endpoint"
     }
 }

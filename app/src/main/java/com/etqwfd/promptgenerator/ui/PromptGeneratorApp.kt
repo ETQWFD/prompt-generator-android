@@ -36,6 +36,8 @@ import com.etqwfd.promptgenerator.ui.components.IOSAlertDialog
 import com.etqwfd.promptgenerator.ui.components.IOSToast
 import com.etqwfd.promptgenerator.ui.screens.ExternalImageScreen
 import com.etqwfd.promptgenerator.ui.screens.HistoryScreen
+import com.etqwfd.promptgenerator.ui.screens.ImageAppScreen
+import com.etqwfd.promptgenerator.ui.screens.NightmareScreen
 import com.etqwfd.promptgenerator.ui.screens.HomeScreen
 import com.etqwfd.promptgenerator.ui.screens.ReasoningScreen
 import com.etqwfd.promptgenerator.ui.screens.RecordDetailScreen
@@ -129,6 +131,20 @@ fun PromptGeneratorApp(container: AppContainer) {
             }
             composable("settings") {
                 SettingsScreen(
+                    factory = factory,
+                    onBack = { navController.popBackStack() },
+                    onToast = showToast
+                )
+            }
+            composable("image-app") {
+                ImageAppScreen(
+                    factory = factory,
+                    onBack = { navController.popBackStack() },
+                    onToast = showToast
+                )
+            }
+            composable("nightmare") {
+                NightmareScreen(
                     factory = factory,
                     onBack = { navController.popBackStack() },
                     onToast = showToast

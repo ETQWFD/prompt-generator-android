@@ -9,9 +9,12 @@ import com.etqwfd.promptgenerator.data.SettingsRepository
 import com.etqwfd.promptgenerator.data.TemplateRepository
 import com.etqwfd.promptgenerator.network.ArkClient
 import com.etqwfd.promptgenerator.network.ExternalImageClient
+import com.etqwfd.promptgenerator.network.QuotaClient
 import com.etqwfd.promptgenerator.viewmodel.ExternalImageViewModel
 import com.etqwfd.promptgenerator.viewmodel.GenerateViewModel
 import com.etqwfd.promptgenerator.viewmodel.HistoryViewModel
+import com.etqwfd.promptgenerator.viewmodel.ImageAppViewModel
+import com.etqwfd.promptgenerator.viewmodel.NightmareViewModel
 import com.etqwfd.promptgenerator.viewmodel.ImageViewModel
 import com.etqwfd.promptgenerator.viewmodel.OptimizeViewModel
 import com.etqwfd.promptgenerator.viewmodel.ReasoningViewModel
@@ -26,6 +29,7 @@ class AppContainer(context: Context) {
     val templates = TemplateRepository(appContext)
     val ark = ArkClient()
     val externalImages = ExternalImageClient()
+    val quota = QuotaClient()
     val updates = UpdateChecker(appContext, settings)
 }
 
@@ -61,6 +65,12 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
 
             modelClass.isAssignableFrom(TemplatesViewModel::class.java) ->
                 TemplatesViewModel(container.templates) as T
+
+            modelClass.isAssignableFrom(ImageAppViewModel::class.java) ->
+                ImageAppViewModel(container.appContext as android.app.Application, container.settings, container.quota) as T
+
+            modelClass.isAssignableFrom(NightmareViewModel::class.java) ->
+                NightmareViewModel(container.appContext as android.app.Application, container.settings) as T
 
             modelClass.isAssignableFrom(ExternalImageViewModel::class.java) ->
                 ExternalImageViewModel(container.settings, container.externalImages, container.history) as T

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * Nightmare（噩梦修图 / NERT）桥接。
@@ -22,9 +24,18 @@ object NightmareBridge {
         "com.nightmare.et"
     )
 
-    data class Result(val delivered: Boolean, val targetPackage: String? = null)
+    data class Result(val delivered: Boolean, val targetPackage: String? = null, val viaHttp: Boolean = false)
 
-    fun send(context: Context, prompt: String, negativePrompt: String = ""): Result {
+    /** 配置了 HTTP 端点时优先走接口，其次尝试本机已安装的 Nightmare 应用。 */
+    fun send(
+        context: Context,
+        prompt: String,
+        negativePrompt: String = "",
+        configuredPackage: String? = null,
+        endpoint: String? = null
+    ): Result {
+        val http = sendViaHttp(prompt, negativePrompt, endpoint)
+        if (http != null) return http
         val text = buildString {
             append(prompt.trim())
             if (negativePrompt.isNotBlank()) {
@@ -33,7 +44,12 @@ object NightmareBridge {
         }
         if (text.isBlank()) return Result(false)
 
-        candidatePackages.forEach { pkg ->
+        val packages = buildList {
+            configuredPackage?.trim()?.takeIf { it.isNotBlank() }?.let(::add)
+            addAll(candidatePackages)
+        }.distinct()
+
+        packages.forEach { pkg ->
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 setPackage(pkg)
@@ -68,6 +84,34 @@ object NightmareBridge {
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(chooser) }
         return Result(false)
+    }
+
+    /** 端点可用时返回 Result；未配置或失败返回 null，交给应用投递兜底。 */
+    private fun sendViaHttp(prompt: String, negativePrompt: String, endpoint: String?): Result? {
+        val url = endpoint?.trim().orEmpty()
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+        return runCatching {
+            val client = okhttp3.OkHttpClient.Builder()
+                .connectTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+                .callTimeout(18, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
+            val body = org.json.JSONObject()
+                .put("prompt", prompt.trim())
+                .put("negative_prompt", negativePrompt.trim())
+                .put("source", "PromptGeneratorAndroid")
+                .toString()
+                .toRequestBody("application/json; charset=utf-8".toMediaType())
+            val request = okhttp3.Request.Builder()
+                .url(url)
+                .post(body)
+                .header("Accept", "application/json")
+                .header("User-Agent", "PromptGeneratorAndroid/1.2.0 Nightmare")
+                .build()
+            client.newCall(request).execute().use { response ->
+                if (response.isSuccessful) Result(true, "HTTP", viaHttp = true) else null
+            }
+        }.getOrNull()
     }
 
     private fun isResolvable(context: Context, intent: Intent): Boolean {
