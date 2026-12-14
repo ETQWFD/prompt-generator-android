@@ -59,6 +59,14 @@
 - 生成结果支持复制链接、打开原图、分享提示词，并自动保存到历史记录。
 - 为兼容本地 Nightmare / SD WebUI，应用允许 HTTP 明文端点；公网接口建议使用 HTTPS。
 
+### 10. 图片调用软件与 Nightmare 连接（1.2.0）
+我的 → **图片调用软件**：豆包 / 夸克两枚原生卡片，真实读取 `PackageManager` 判断是否安装；未安装跳应用商店，已安装直接拉起，确认后自动刷新额度面板。
+
+- 今日额度展示剩余图片 / 视频，来源有两条：你自己搭建的 HTTP 额度接口（可配地址、密钥与字段路径，如 `data.remaining.images`），或手动记录（按自然日自动重置）。
+- 豆包、夸克官方客户端不开放账号额度接口，Android 也无法跨应用读取数据，因此额度不会显示成官方数字，应用也不做任何伪造。
+
+我的 → **Nightmare 连接**：包名可改、安装检测、直接打开、HTTP 端点测试，以及把当前提示语一键投递给 NERT（`ACTION_SEND` + `nightmare://prompt`，失败回退系统分享面板）。
+
 ### 9. 设置与自动更新
 - API Key 加密保存、连接测试、Base URL 与模型 / 接入点 ID 自定义。
 - 深浅色模式、跟随系统外观。
@@ -71,11 +79,17 @@
 
 | 生成页 | 优化页 | 识图页 |
 | --- | --- | --- |
-| _待补充_ | _待补充_ | _待补充_ |
+| ![Generate](docs/screenshots/01-generate.png) | ![Optimize](docs/screenshots/02-optimize-compare.png) | ![Image](docs/screenshots/03-image.png) |
 
-| 工具页 | 历史页 | 设置页 |
+| 百宝箱（深色） | 历史（深色） | 我的 |
 | --- | --- | --- |
-| _待补充_ | _待补充_ | _待补充_ |
+| ![Templates](docs/screenshots/09-templates-dark.png) | ![History](docs/screenshots/08-history-dark.png) | ![Profile](docs/screenshots/05-profile.png) |
+
+v1.2.0 新增页面：
+
+| 图片调用软件 | Nightmare 连接 |
+| --- | --- |
+| ![Image App](docs/screenshots/v120-image-app.png) | ![Nightmare](docs/screenshots/v120-nightmare.png) |
 
 外部生图与接口配置：
 
