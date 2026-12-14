@@ -58,9 +58,17 @@ data class ImageAppConfig(
     val totalVideoPath: String = "",
     val manualImages: Int? = null,
     val manualVideos: Int? = null,
-    val manualDate: String = ""
+    val manualDate: String = "",
+    /** 从豆包 / 夸克网页版或抓包得到的登录 Cookie，只存本机 Keystore。 */
+    val officialCookie: String = "",
+    val officialHeaders: String = "",
+    val officialHitEndpoint: String = "",
+    val officialHitImagePath: String = "",
+    val officialHitVideoPath: String = ""
 ) {
     val endpointConfigured: Boolean get() = quotaEndpoint.isNotBlank()
+
+    val officialConfigured: Boolean get() = officialCookie.isNotBlank()
 
     /** 手动额度按自然日重置，避免昨天填的数字被当成今天。 */
     fun manualForToday(): Pair<Int?, Int?> {

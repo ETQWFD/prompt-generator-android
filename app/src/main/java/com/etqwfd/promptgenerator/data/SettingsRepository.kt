@@ -12,6 +12,7 @@ class SettingsRepository(context: Context) {
     private val secureKeyStore = SecureKeyStore()
     private val externalSecureKeyStore = SecureKeyStore("external_image_api_key_v1")
     private val quotaSecureKeyStore = SecureKeyStore("image_app_quota_key_v1")
+    private val officialCookieStore = SecureKeyStore("image_app_official_cookie_v1")
 
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -48,6 +49,9 @@ class SettingsRepository(context: Context) {
         val quotaKey = runCatching {
             quotaSecureKeyStore.decrypt(prefs.getString(KEY_QUOTA_API_KEY, "").orEmpty())
         }.getOrDefault("")
+        val officialCookie = runCatching {
+            officialCookieStore.decrypt(prefs.getString(KEY_OFFICIAL_COOKIE, "").orEmpty())
+        }.getOrDefault("")
         val imageApp = ImageAppConfig(
             target = ImageAppTarget.fromName(prefs.getString(KEY_IMAGE_APP_TARGET, null)),
             quotaEndpoint = prefs.getString(KEY_QUOTA_ENDPOINT, "").orEmpty(),
@@ -58,7 +62,12 @@ class SettingsRepository(context: Context) {
             totalVideoPath = prefs.getString(KEY_QUOTA_TOTAL_VIDEO_PATH, "").orEmpty(),
             manualImages = prefs.getInt(KEY_QUOTA_MANUAL_IMAGES, -1).takeIf { it >= 0 },
             manualVideos = prefs.getInt(KEY_QUOTA_MANUAL_VIDEOS, -1).takeIf { it >= 0 },
-            manualDate = prefs.getString(KEY_QUOTA_MANUAL_DATE, "").orEmpty()
+            manualDate = prefs.getString(KEY_QUOTA_MANUAL_DATE, "").orEmpty(),
+            officialCookie = officialCookie,
+            officialHeaders = prefs.getString(KEY_OFFICIAL_HEADERS, "").orEmpty(),
+            officialHitEndpoint = prefs.getString(KEY_OFFICIAL_HIT_ENDPOINT, "").orEmpty(),
+            officialHitImagePath = prefs.getString(KEY_OFFICIAL_HIT_IMAGE_PATH, "").orEmpty(),
+            officialHitVideoPath = prefs.getString(KEY_OFFICIAL_HIT_VIDEO_PATH, "").orEmpty()
         )
         val nightmare = NightmareConfig(
             packageName = prefs.getString(KEY_NIGHTMARE_PACKAGE, null)
@@ -125,8 +134,21 @@ class SettingsRepository(context: Context) {
             .putInt(KEY_QUOTA_MANUAL_IMAGES, config.manualImages ?: -1)
             .putInt(KEY_QUOTA_MANUAL_VIDEOS, config.manualVideos ?: -1)
             .putString(KEY_QUOTA_MANUAL_DATE, config.manualDate)
+            .putString(KEY_OFFICIAL_HEADERS, config.officialHeaders.trim())
+            .putString(KEY_OFFICIAL_HIT_ENDPOINT, config.officialHitEndpoint.trim())
+            .putString(KEY_OFFICIAL_HIT_IMAGE_PATH, config.officialHitImagePath.trim())
+            .putString(KEY_OFFICIAL_HIT_VIDEO_PATH, config.officialHitVideoPath.trim())
+            .putString(
+                KEY_OFFICIAL_COOKIE,
+                runCatching { officialCookieStore.encrypt(config.officialCookie.trim()) }.getOrDefault("")
+            )
             .apply()
-        _settings.value = _settings.value.copy(imageApp = config.copy(quotaApiKey = config.quotaApiKey.trim()))
+        _settings.value = _settings.value.copy(
+            imageApp = config.copy(
+                quotaApiKey = config.quotaApiKey.trim(),
+                officialCookie = config.officialCookie.trim()
+            )
+        )
     }
 
     fun saveManualQuota(images: Int?, videos: Int?) {
@@ -181,6 +203,11 @@ class SettingsRepository(context: Context) {
         const val KEY_QUOTA_MANUAL_IMAGES = "image_app_quota_manual_images"
         const val KEY_QUOTA_MANUAL_VIDEOS = "image_app_quota_manual_videos"
         const val KEY_QUOTA_MANUAL_DATE = "image_app_quota_manual_date"
+        const val KEY_OFFICIAL_COOKIE = "image_app_official_cookie_encrypted"
+        const val KEY_OFFICIAL_HEADERS = "image_app_official_headers"
+        const val KEY_OFFICIAL_HIT_ENDPOINT = "image_app_official_hit_endpoint"
+        const val KEY_OFFICIAL_HIT_IMAGE_PATH = "image_app_official_hit_image_path"
+        const val KEY_OFFICIAL_HIT_VIDEO_PATH = "image_app_official_hit_video_path"
         const val KEY_NIGHTMARE_PACKAGE = "nightmare_package"
         const val KEY_NIGHTMARE_ENDPOINT = "nightmare_endpoint"
     }

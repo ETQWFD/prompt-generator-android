@@ -2,6 +2,7 @@ package com.etqwfd.promptgenerator.ui.screens
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,7 +101,7 @@ fun ImageAppScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "豆包、夸克官方客户端不对外开放账号额度接口，Android 也不允许读取其它应用的数据。因此这里的额度来自「你配置的 HTTP 接口」或「手动记录」，不会伪造官方数字。",
+                    "额度有三条来源：粘贴登录 Cookie 走豆包 / 夸克的同源接口（和客户端自己的调用一样）、你自建的 HTTP 接口、手动记录。应用不会伪造官方数字，探测失败会把每个端点的 HTTP 码列出来。",
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.tertiaryLabel,
                     lineHeight = 18.sp
@@ -139,6 +140,7 @@ fun ImageAppScreen(
                     StatBadge(
                         when {
                             ui.loadingQuota -> "查询中"
+                            ui.quota?.source == "official" -> "官方接口"
                             ui.quota?.source == "endpoint" -> "接口读取"
                             ui.quota != null -> "手动记录"
                             else -> "未设置"
@@ -273,6 +275,113 @@ fun ImageAppScreen(
                         onClick = vm::saveManualQuota,
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            SectionHeader("官方账号接口 · 同源读取")
+            Spacer(Modifier.height(9.dp))
+            GlassCard(padding = PaddingValues(16.dp)) {
+                Text(
+                    "豆包、夸克客户端自己就是带登录 Cookie 去请求自家的 HTTP 接口。这里复刻同一套调用：你把自己的 Cookie 粘进来，应用按同样的请求去读额度，命中后每次刷新只发一条请求。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.secondaryLabel,
+                    lineHeight = 21.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatBadge(
+                        when {
+                            ui.probing -> "探测中"
+                            ui.officialHitEndpoint.isNotBlank() -> "已命中"
+                            else -> "未探测"
+                        }
+                    )
+                    Spacer(Modifier.weight(1f))
+                    if (ui.officialHitEndpoint.isNotBlank()) {
+                        Text(
+                            ui.officialHitEndpoint.removePrefix("https://").take(34),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.tertiaryLabel,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text("登录 Cookie", style = MaterialTheme.typography.titleSmall, color = palette.label)
+                Spacer(Modifier.height(6.dp))
+                IOSTextField(
+                    value = ui.officialCookieDraft,
+                    onValueChange = vm::setOfficialCookie,
+                    placeholder = "粘贴 Cookie，例如 ttwid=...; sessionid=...",
+                    minHeight = 74.dp,
+                    maxLines = 3,
+                    singleLine = false,
+                    isPassword = true
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "浏览器登录 www.doubao.com / ai.quark.cn 后，开发者工具 Network 里任意请求的 Cookie 整段复制。只存本机 Keystore，不上传任何服务器。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.tertiaryLabel,
+                    lineHeight = 16.sp
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("候选端点（每行一个）", style = MaterialTheme.typography.titleSmall, color = palette.label)
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "恢复默认",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.accent,
+                        modifier = Modifier.clickable { vm.resetOfficialUrls() }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                IOSTextField(
+                    value = ui.officialUrlsDraft,
+                    onValueChange = vm::setOfficialUrls,
+                    placeholder = "https://www.doubao.com/samantha/benefits/info",
+                    minHeight = 96.dp,
+                    maxLines = 5,
+                    singleLine = false
+                )
+                Spacer(Modifier.height(10.dp))
+                Text("额外请求头（可选，每行 Key: Value）", style = MaterialTheme.typography.titleSmall, color = palette.label)
+                Spacer(Modifier.height(6.dp))
+                IOSTextField(
+                    value = ui.officialHeadersDraft,
+                    onValueChange = vm::setOfficialHeaders,
+                    placeholder = "x-flow-trace: ...",
+                    minHeight = 60.dp,
+                    maxLines = 3,
+                    singleLine = false
+                )
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton(
+                    text = if (ui.probing) "正在探测…" else "用官方接口读取额度",
+                    onClick = { if (!ui.probing) vm.probeOfficial() },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !ui.probing
+                )
+                if (ui.probing) {
+                    Spacer(Modifier.height(10.dp))
+                    IOSProgress("逐个尝试候选端点…")
+                }
+                if (ui.officialLogs.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    ui.officialLogs.forEach { line ->
+                        Row(Modifier.padding(vertical = 2.dp)) {
+                            Text("•", style = MaterialTheme.typography.bodySmall, color = palette.tertiaryLabel)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                line,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (line.contains("命中")) palette.accent else palette.secondaryLabel,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
                 }
             }
 

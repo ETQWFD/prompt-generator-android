@@ -7,6 +7,8 @@ import com.etqwfd.promptgenerator.data.ImageAppConfig
 import com.etqwfd.promptgenerator.data.ImageAppTarget
 import com.etqwfd.promptgenerator.data.QuotaSnapshot
 import com.etqwfd.promptgenerator.data.SettingsRepository
+import com.etqwfd.promptgenerator.network.OfficialPresets
+import com.etqwfd.promptgenerator.network.OfficialQuotaClient
 import com.etqwfd.promptgenerator.network.QuotaClient
 import com.etqwfd.promptgenerator.util.AppPresence
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,13 +31,22 @@ data class ImageAppUiState(
     val imagePathDraft: String = "images",
     val videoPathDraft: String = "videos",
     val manualImagesDraft: String = "",
-    val manualVideosDraft: String = ""
+    val manualVideosDraft: String = "",
+    val officialCookieDraft: String = "",
+    val officialHeadersDraft: String = "",
+    val officialUrlsDraft: String = "",
+    val officialLogs: List<String> = emptyList(),
+    val probing: Boolean = false,
+    val officialHitEndpoint: String = "",
+    val officialHitImagePath: String = "",
+    val officialHitVideoPath: String = ""
 )
 
 class ImageAppViewModel(
     application: Application,
     private val settings: SettingsRepository,
-    private val quotaClient: QuotaClient
+    private val quotaClient: QuotaClient,
+    private val officialClient: OfficialQuotaClient
 ) : AndroidViewModel(application) {
 
     private val _ui = MutableStateFlow(ImageAppUiState())
@@ -54,7 +65,13 @@ class ImageAppViewModel(
             imagePathDraft = config.imagePath,
             videoPathDraft = config.videoPath,
             manualImagesDraft = config.manualImages?.toString().orEmpty(),
-            manualVideosDraft = config.manualVideos?.toString().orEmpty()
+            manualVideosDraft = config.manualVideos?.toString().orEmpty(),
+            officialCookieDraft = config.officialCookie,
+            officialHeadersDraft = config.officialHeaders,
+            officialUrlsDraft = OfficialPresets.defaultUrls(config.target),
+            officialHitEndpoint = config.officialHitEndpoint,
+            officialHitImagePath = config.officialHitImagePath,
+            officialHitVideoPath = config.officialHitVideoPath
         )
         val (images, videos) = config.manualForToday()
         if (images != null || videos != null) {
@@ -76,7 +93,12 @@ class ImageAppViewModel(
     }
 
     fun select(target: ImageAppTarget) {
-        _ui.value = _ui.value.copy(selected = target, confirmTarget = null)
+        _ui.value = _ui.value.copy(
+            selected = target,
+            confirmTarget = null,
+            officialUrlsDraft = OfficialPresets.defaultUrls(target),
+            officialLogs = emptyList()
+        )
         val config = settings.settings.value.imageApp.copy(target = target)
         settings.saveImageApp(config)
     }
@@ -107,7 +129,18 @@ class ImageAppViewModel(
         val config = settings.settings.value.imageApp
         _ui.value = _ui.value.copy(loadingQuota = true, quotaError = null)
         viewModelScope.launch {
-            val result = quotaClient.fetch(config)
+            val result = if (config.officialConfigured && config.officialHitEndpoint.isNotBlank()) {
+                officialClient.fetch(
+                    target = config.target,
+                    cookie = config.officialCookie,
+                    extraHeaders = config.officialHeaders,
+                    endpoint = config.officialHitEndpoint,
+                    imagePath = config.officialHitImagePath,
+                    videoPath = config.officialHitVideoPath
+                )
+            } else {
+                quotaClient.fetch(config)
+            }
             _ui.value = result.fold(
                 onSuccess = { _ui.value.copy(loadingQuota = false, quota = it, quotaError = null) },
                 onFailure = {
@@ -176,5 +209,77 @@ class ImageAppViewModel(
             quotaError = null
         )
         _events.tryEmit("今日额度已记录，明天会自动重置")
+    }
+
+    fun setOfficialCookie(value: String) {
+        _ui.value = _ui.value.copy(officialCookieDraft = value)
+    }
+
+    fun setOfficialHeaders(value: String) {
+        _ui.value = _ui.value.copy(officialHeadersDraft = value)
+    }
+
+    fun setOfficialUrls(value: String) {
+        _ui.value = _ui.value.copy(officialUrlsDraft = value)
+    }
+
+    fun resetOfficialUrls() {
+        _ui.value = _ui.value.copy(officialUrlsDraft = OfficialPresets.defaultUrls(_ui.value.selected))
+    }
+
+    /** 用豆包 / 夸克自己的接口探测额度；Cookie 只在本机加密保存。 */
+    fun probeOfficial() {
+        val state = _ui.value
+        if (state.officialCookieDraft.isBlank()) {
+            _events.tryEmit("请先粘贴${state.selected.title}的 Cookie")
+            return
+        }
+        val current = settings.settings.value.imageApp
+        settings.saveImageApp(
+            current.copy(
+                target = state.selected,
+                officialCookie = state.officialCookieDraft,
+                officialHeaders = state.officialHeadersDraft
+            )
+        )
+        _ui.value = state.copy(probing = true, officialLogs = emptyList(), quotaError = null)
+        viewModelScope.launch {
+            val result = officialClient.probe(
+                target = state.selected,
+                cookie = state.officialCookieDraft,
+                extraHeaders = state.officialHeadersDraft,
+                customUrls = state.officialUrlsDraft.lines()
+            )
+            val logs = result.lines.map { line ->
+                val code = line.code?.toString() ?: "ERR"
+                "${line.label} · $code · ${line.note}"
+            }
+            if (result.hit && result.quota != null) {
+                settings.saveImageApp(
+                    settings.settings.value.imageApp.copy(
+                        officialHitEndpoint = result.hitUrl,
+                        officialHitImagePath = result.imagePath,
+                        officialHitVideoPath = result.videoPath
+                    )
+                )
+                _ui.value = _ui.value.copy(
+                    probing = false,
+                    officialLogs = logs,
+                    quota = result.quota,
+                    officialHitEndpoint = result.hitUrl,
+                    officialHitImagePath = result.imagePath,
+                    officialHitVideoPath = result.videoPath,
+                    quotaError = null
+                )
+                _events.tryEmit("已命中${state.selected.title}接口，额度已更新")
+            } else {
+                _ui.value = _ui.value.copy(
+                    probing = false,
+                    officialLogs = logs,
+                    quotaError = "候选端点都没有返回可用额度，可能是 Cookie 失效或端点改名，可在下面直接改地址重试"
+                )
+                _events.tryEmit("未命中，请看探测日志")
+            }
+        }
     }
 }
