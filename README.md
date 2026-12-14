@@ -67,6 +67,16 @@
 
 我的 → **Nightmare 连接**：包名可改、安装检测、直接打开、HTTP 端点测试，以及把当前提示语一键投递给 NERT（`ACTION_SEND` + `nightmare://prompt`，失败回退系统分享面板）。
 
+### 11. 官方同源额度读取（1.2.1）
+豆包 / 夸克客户端内部就是带登录 Cookie 请求自家 HTTP 接口。应用复刻同一套调用：
+
+1. 浏览器登录 `www.doubao.com` 或 `ai.quark.cn`，开发者工具 Network 里复制任意请求的整段 `Cookie`。
+2. 我的 → 图片调用软件 → 官方账号接口，粘贴 Cookie，点「用官方接口读取额度」。
+3. 应用按顺序探测内置候选端点（可自行增删、可加额外请求头），日志逐条给出 HTTP 码。
+4. 命中后记住端点与字段路径，之后「刷新额度」只发一条请求。
+
+Cookie 走本机 Keystore 加密；端点随官方版本变化时，直接在页面上改地址即可，不必等新版。拿不到数据时显示 `--` 并给出原因，不伪造数字。
+
 ### 9. 设置与自动更新
 - API Key 加密保存、连接测试、Base URL 与模型 / 接入点 ID 自定义。
 - 深浅色模式、跟随系统外观。
@@ -90,6 +100,12 @@ v1.2.0 新增页面：
 | 图片调用软件 | 今日额度 | Nightmare 连接 |
 | --- | --- | --- |
 | ![Image App](docs/screenshots/v120-image-app.png) | ![Quota](docs/screenshots/v120-quota.png) | ![Nightmare](docs/screenshots/v120-nightmare.png) |
+
+v1.2.1 官方同源额度接口：
+
+| 官方接口 |
+| --- |
+| ![Official](docs/screenshots/v121-official.png) |
 
 外部生图与接口配置：
 
