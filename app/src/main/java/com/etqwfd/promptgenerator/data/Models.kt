@@ -118,10 +118,32 @@ enum class AppAppearance(val title: String) {
     DARK("深色")
 }
 
+enum class ExternalImageProtocol(val title: String, val hint: String) {
+    OPENAI("OpenAI 兼容", "POST /images/generations"),
+    NIGHTMARE("Nightmare", "通用 JSON 生图接口"),
+    A1111("SD WebUI", "POST /sdapi/v1/txt2img"),
+    CUSTOM("自定义 JSON", "请求体与返回路径可配置")
+}
+
+data class ExternalImageConfig(
+    val endpoint: String = "https://api.openai.com/v1/images/generations",
+    val apiKey: String = "",
+    val protocol: ExternalImageProtocol = ExternalImageProtocol.OPENAI,
+    val model: String = "dall-e-3",
+    val size: String = "1024x1024",
+    val customBody: String = """{"prompt": "{{prompt}}", "negative_prompt": "{{negative_prompt}}", "width": {{width}}, "height": {{height}}, "model": "{{model}}"}""",
+    val customImagePath: String = "data.0.url"
+) {
+    val width: Int get() = size.substringBefore("x").toIntOrNull()?.coerceIn(64, 4096) ?: 1024
+    val height: Int get() = size.substringAfter("x", "1024").toIntOrNull()?.coerceIn(64, 4096) ?: 1024
+    val configured: Boolean get() = endpoint.isNotBlank()
+}
+
 data class AppSettings(
     val apiKey: String = "",
     val baseUrl: String = AppConfig.DEFAULT_BASE_URL,
     val modelId: String = AppConfig.DEFAULT_MODEL,
+    val externalImage: ExternalImageConfig = ExternalImageConfig(),
     val appearance: AppAppearance = AppAppearance.SYSTEM,
     val autoCheckUpdate: Boolean = true
 ) {

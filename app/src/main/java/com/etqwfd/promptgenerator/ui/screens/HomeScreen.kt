@@ -1,7 +1,5 @@
 package com.etqwfd.promptgenerator.ui.screens
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +60,7 @@ fun HomeScreen(
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val palette = iosPalette()
+    val stateHolder = rememberSaveableStateHolder()
 
     Scaffold(
         containerColor = palette.background,
@@ -126,8 +126,10 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(bottom = padding.calculateBottomPadding())
         ) {
-            Crossfade(targetState = selectedTab, animationSpec = tween(220), label = "homeTab") { tab ->
-                when (tab) {
+            // 底部标签切换不做双页面叠加动画，避免旧页与新页同时测量/绘制造成卡顿。
+            // SaveableStateHolder 保留各页输入与滚动位置，回切时无需重建状态。
+            stateHolder.SaveableStateProvider(selectedTab) {
+                when (selectedTab) {
                     0 -> GenerateScreen(container, factory, onNavigate, onToast)
                     1 -> OptimizeScreen(container, factory, onNavigate, onToast)
                     2 -> ImageScreen(container, factory, onNavigate, onToast)

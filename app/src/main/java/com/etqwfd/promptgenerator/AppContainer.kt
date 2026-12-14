@@ -8,6 +8,8 @@ import com.etqwfd.promptgenerator.data.HistoryRepository
 import com.etqwfd.promptgenerator.data.SettingsRepository
 import com.etqwfd.promptgenerator.data.TemplateRepository
 import com.etqwfd.promptgenerator.network.ArkClient
+import com.etqwfd.promptgenerator.network.ExternalImageClient
+import com.etqwfd.promptgenerator.viewmodel.ExternalImageViewModel
 import com.etqwfd.promptgenerator.viewmodel.GenerateViewModel
 import com.etqwfd.promptgenerator.viewmodel.HistoryViewModel
 import com.etqwfd.promptgenerator.viewmodel.ImageViewModel
@@ -23,6 +25,7 @@ class AppContainer(context: Context) {
     val history = HistoryRepository(appContext)
     val templates = TemplateRepository(appContext)
     val ark = ArkClient()
+    val externalImages = ExternalImageClient()
     val updates = UpdateChecker(appContext, settings)
 }
 
@@ -58,6 +61,9 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
 
             modelClass.isAssignableFrom(TemplatesViewModel::class.java) ->
                 TemplatesViewModel(container.templates) as T
+
+            modelClass.isAssignableFrom(ExternalImageViewModel::class.java) ->
+                ExternalImageViewModel(container.settings, container.externalImages, container.history) as T
 
             else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

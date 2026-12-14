@@ -14,8 +14,9 @@ import javax.crypto.spec.GCMParameterSpec
  * API Key 使用 Android Keystore 的 AES-256-GCM 密钥加密后落盘。
  * 密钥不可导出，只有本应用可以加解密。
  */
-class SecureKeyStore {
-    private val alias = "prompt_generator_api_key_v1"
+class SecureKeyStore(
+    private val alias: String = "prompt_generator_api_key_v1"
+) {
     private val transformation = "AES/GCM/NoPadding"
 
     private fun getOrCreateKey(): SecretKey {

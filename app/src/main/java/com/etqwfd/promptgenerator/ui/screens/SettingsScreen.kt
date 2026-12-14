@@ -57,10 +57,13 @@ import com.etqwfd.promptgenerator.BuildConfig
 import com.etqwfd.promptgenerator.data.AIModel
 import com.etqwfd.promptgenerator.data.AppAppearance
 import com.etqwfd.promptgenerator.data.AppConfig
+import com.etqwfd.promptgenerator.data.ExternalImageConfig
+import com.etqwfd.promptgenerator.data.ExternalImageProtocol
 import com.etqwfd.promptgenerator.ui.components.CardDivider
 import com.etqwfd.promptgenerator.ui.components.CircleIconButton
 import com.etqwfd.promptgenerator.ui.components.GlassCard
 import com.etqwfd.promptgenerator.ui.components.IOSAlertDialog
+import com.etqwfd.promptgenerator.ui.components.IOSChip
 import com.etqwfd.promptgenerator.ui.components.IOSProgress
 import com.etqwfd.promptgenerator.ui.components.IOSSegmentedControl
 import com.etqwfd.promptgenerator.ui.components.IOSSwitch
@@ -88,6 +91,14 @@ fun SettingsScreen(
     var baseUrlInput by rememberSaveable { mutableStateOf("") }
     var modelInput by rememberSaveable { mutableStateOf("") }
     var showKey by rememberSaveable { mutableStateOf(false) }
+    var extEndpoint by rememberSaveable { mutableStateOf("") }
+    var extKey by rememberSaveable { mutableStateOf("") }
+    var extModel by rememberSaveable { mutableStateOf("") }
+    var extSize by rememberSaveable { mutableStateOf("1024x1024") }
+    var extProtocolName by rememberSaveable { mutableStateOf(ExternalImageProtocol.OPENAI.name) }
+    var extBody by rememberSaveable { mutableStateOf("") }
+    var extPath by rememberSaveable { mutableStateOf("data.0.url") }
+    var showExtKey by rememberSaveable { mutableStateOf(false) }
     var showClearHistory by remember { mutableStateOf(false) }
     var showClearCache by remember { mutableStateOf(false) }
 
@@ -95,6 +106,14 @@ fun SettingsScreen(
         keyInput = settings.apiKey
         baseUrlInput = settings.baseUrl
         modelInput = settings.modelId
+        val ext = settings.externalImage
+        extEndpoint = ext.endpoint
+        extKey = ext.apiKey
+        extModel = ext.model
+        extSize = ext.size
+        extProtocolName = ext.protocol.name
+        extBody = ext.customBody
+        extPath = ext.customImagePath
     }
     LaunchedEffect(settings.modelId) {
         modelInput = settings.modelId
@@ -288,6 +307,164 @@ fun SettingsScreen(
                     text = "使用这个模型",
                     onClick = { vm.saveModel(modelInput) },
                     enabled = modelInput.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(Modifier.height(24.dp))
+            SectionHeader("外部生图 API")
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "不经过第三方中转，直接请求你填写的端点。可用于 OpenAI 兼容服务、Nightmare、SD WebUI 或任意自定义 JSON 接口。",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.tertiaryLabel,
+                lineHeight = 18.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            GlassCard(padding = PaddingValues(16.dp)) {
+                Text("协议类型", style = MaterialTheme.typography.titleSmall, color = palette.label)
+                Spacer(Modifier.height(8.dp))
+                val protocols = ExternalImageProtocol.entries.toList()
+                protocols.chunked(2).forEach { rowItems ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowItems.forEach { protocol ->
+                            IOSChip(
+                                text = protocol.title,
+                                selected = extProtocolName == protocol.name,
+                                onClick = {
+                                    extProtocolName = protocol.name
+                                    if (protocol == ExternalImageProtocol.OPENAI && extEndpoint.isBlank()) {
+                                        extEndpoint = "https://api.openai.com/v1/images/generations"
+                                        extModel = "dall-e-3"
+                                    }
+                                    if (protocol == ExternalImageProtocol.A1111 && extEndpoint.isBlank()) {
+                                        extEndpoint = "http://127.0.0.1:7860/sdapi/v1/txt2img"
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(7.dp))
+                }
+                Text(
+                    ExternalImageProtocol.entries.first { it.name == extProtocolName }.hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.secondaryLabel
+                )
+
+                Spacer(Modifier.height(14.dp))
+                Text("接口地址（完整 URL）", style = MaterialTheme.typography.bodySmall, color = palette.secondaryLabel)
+                Spacer(Modifier.height(6.dp))
+                IOSTextField(
+                    value = extEndpoint,
+                    onValueChange = { extEndpoint = it.trim() },
+                    placeholder = "https://your-api.example.com/v1/images/generations",
+                    minHeight = 62.dp,
+                    maxLines = 2
+                )
+
+                Spacer(Modifier.height(12.dp))
+                Text("API Key（可留空，使用本地接口时通常不需要）", style = MaterialTheme.typography.bodySmall, color = palette.secondaryLabel)
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IOSTextField(
+                        value = extKey,
+                        onValueChange = { extKey = it },
+                        placeholder = "sk-... 或接口方要求的 Key",
+                        minHeight = 50.dp,
+                        maxLines = 1,
+                        singleLine = true,
+                        isPassword = true,
+                        showPassword = showExtKey,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    CircleIconButton(
+                        icon = if (showExtKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        contentDescription = if (showExtKey) "隐藏 Key" else "显示 Key",
+                        onClick = { showExtKey = !showExtKey }
+                    )
+                }
+                Text(
+                    "同样使用 Android Keystore AES-256-GCM 加密，仅保存在本机。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.tertiaryLabel,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+
+                Spacer(Modifier.height(12.dp))
+                Text("模型 / 尺寸", style = MaterialTheme.typography.bodySmall, color = palette.secondaryLabel)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IOSTextField(
+                        value = extModel,
+                        onValueChange = { extModel = it.trim() },
+                        placeholder = "模型名称",
+                        minHeight = 50.dp,
+                        maxLines = 1,
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IOSTextField(
+                        value = extSize,
+                        onValueChange = { extSize = it.trim() },
+                        placeholder = "1024x1024",
+                        minHeight = 50.dp,
+                        maxLines = 1,
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                if (extProtocolName == ExternalImageProtocol.CUSTOM.name) {
+                    Spacer(Modifier.height(12.dp))
+                    Text("自定义请求体模板", style = MaterialTheme.typography.bodySmall, color = palette.secondaryLabel)
+                    Spacer(Modifier.height(6.dp))
+                    IOSTextField(
+                        value = extBody,
+                        onValueChange = { extBody = it },
+                        placeholder = "使用 {{prompt}}、{{negative_prompt}}、{{width}}、{{height}}、{{model}} 占位",
+                        minHeight = 110.dp,
+                        maxLines = 7
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text("图片字段路径", style = MaterialTheme.typography.bodySmall, color = palette.secondaryLabel)
+                    Spacer(Modifier.height(6.dp))
+                    IOSTextField(
+                        value = extPath,
+                        onValueChange = { extPath = it.trim() },
+                        placeholder = "data.0.url / images.0 / output.0",
+                        minHeight = 50.dp,
+                        maxLines = 1,
+                        singleLine = true
+                    )
+                    Text(
+                        "字段可以是 http 图片链接、data:image base64 或纯 base64 字符串。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.tertiaryLabel,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+
+                Spacer(Modifier.height(14.dp))
+                PrimaryButton(
+                    text = "保存外部生图配置",
+                    onClick = {
+                        vm.saveExternalImage(
+                            ExternalImageConfig(
+                                endpoint = extEndpoint,
+                                apiKey = extKey,
+                                protocol = ExternalImageProtocol.entries.firstOrNull { it.name == extProtocolName }
+                                    ?: ExternalImageProtocol.OPENAI,
+                                model = extModel,
+                                size = extSize.ifBlank { "1024x1024" },
+                                customBody = extBody,
+                                customImagePath = extPath
+                            )
+                        )
+                    },
+                    enabled = extEndpoint.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 )
             }

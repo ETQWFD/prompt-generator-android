@@ -10,6 +10,7 @@ class SettingsRepository(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("prompt_generator_settings", Context.MODE_PRIVATE)
     private val secureKeyStore = SecureKeyStore()
+    private val externalSecureKeyStore = SecureKeyStore("external_image_api_key_v1")
 
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -20,12 +21,36 @@ class SettingsRepository(context: Context) {
         val appearance = runCatching {
             AppAppearance.valueOf(prefs.getString(KEY_APPEARANCE, AppAppearance.SYSTEM.name) ?: "")
         }.getOrDefault(AppAppearance.SYSTEM)
+        val externalKey = runCatching {
+            externalSecureKeyStore.decrypt(prefs.getString(KEY_EXTERNAL_IMAGE_API_KEY, "").orEmpty())
+        }.getOrDefault("")
+        val externalProtocol = runCatching {
+            ExternalImageProtocol.valueOf(
+                prefs.getString(KEY_EXTERNAL_IMAGE_PROTOCOL, ExternalImageProtocol.OPENAI.name)
+                    ?: ExternalImageProtocol.OPENAI.name
+            )
+        }.getOrDefault(ExternalImageProtocol.OPENAI)
+        val externalImage = ExternalImageConfig(
+            endpoint = prefs.getString(KEY_EXTERNAL_IMAGE_ENDPOINT, null)
+                ?.takeIf { it.isNotBlank() } ?: ExternalImageConfig().endpoint,
+            apiKey = externalKey,
+            protocol = externalProtocol,
+            model = prefs.getString(KEY_EXTERNAL_IMAGE_MODEL, null)
+                ?.takeIf { it.isNotBlank() } ?: ExternalImageConfig().model,
+            size = prefs.getString(KEY_EXTERNAL_IMAGE_SIZE, null)
+                ?.takeIf { it.isNotBlank() } ?: ExternalImageConfig().size,
+            customBody = prefs.getString(KEY_EXTERNAL_IMAGE_BODY, null)
+                ?.takeIf { it.isNotBlank() } ?: ExternalImageConfig().customBody,
+            customImagePath = prefs.getString(KEY_EXTERNAL_IMAGE_PATH, null)
+                ?.takeIf { it.isNotBlank() } ?: ExternalImageConfig().customImagePath
+        )
         return AppSettings(
             apiKey = apiKey,
             baseUrl = prefs.getString(KEY_BASE_URL, AppConfig.DEFAULT_BASE_URL)?.takeIf { it.isNotBlank() }
                 ?: AppConfig.DEFAULT_BASE_URL,
             modelId = prefs.getString(KEY_MODEL, AppConfig.DEFAULT_MODEL)?.takeIf { it.isNotBlank() }
                 ?: AppConfig.DEFAULT_MODEL,
+            externalImage = externalImage,
             appearance = appearance,
             autoCheckUpdate = prefs.getBoolean(KEY_AUTO_UPDATE, true)
         )
@@ -50,6 +75,20 @@ class SettingsRepository(context: Context) {
         _settings.value = _settings.value.copy(modelId = trimmed)
     }
 
+    fun saveExternalImage(config: ExternalImageConfig) {
+        val encrypted = runCatching { externalSecureKeyStore.encrypt(config.apiKey.trim()) }.getOrDefault("")
+        prefs.edit()
+            .putString(KEY_EXTERNAL_IMAGE_ENDPOINT, config.endpoint.trim())
+            .putString(KEY_EXTERNAL_IMAGE_API_KEY, encrypted)
+            .putString(KEY_EXTERNAL_IMAGE_PROTOCOL, config.protocol.name)
+            .putString(KEY_EXTERNAL_IMAGE_MODEL, config.model.trim())
+            .putString(KEY_EXTERNAL_IMAGE_SIZE, config.size.trim())
+            .putString(KEY_EXTERNAL_IMAGE_BODY, config.customBody)
+            .putString(KEY_EXTERNAL_IMAGE_PATH, config.customImagePath.trim())
+            .apply()
+        _settings.value = _settings.value.copy(externalImage = config.copy(apiKey = config.apiKey.trim()))
+    }
+
     fun saveAppearance(appearance: AppAppearance) {
         prefs.edit().putString(KEY_APPEARANCE, appearance.name).apply()
         _settings.value = _settings.value.copy(appearance = appearance)
@@ -72,5 +111,12 @@ class SettingsRepository(context: Context) {
         const val KEY_MODEL = "model_id"
         const val KEY_APPEARANCE = "appearance"
         const val KEY_AUTO_UPDATE = "auto_check_update"
+        const val KEY_EXTERNAL_IMAGE_ENDPOINT = "external_image_endpoint"
+        const val KEY_EXTERNAL_IMAGE_API_KEY = "external_image_api_key_encrypted"
+        const val KEY_EXTERNAL_IMAGE_PROTOCOL = "external_image_protocol"
+        const val KEY_EXTERNAL_IMAGE_MODEL = "external_image_model"
+        const val KEY_EXTERNAL_IMAGE_SIZE = "external_image_size"
+        const val KEY_EXTERNAL_IMAGE_BODY = "external_image_body"
+        const val KEY_EXTERNAL_IMAGE_PATH = "external_image_path"
     }
 }

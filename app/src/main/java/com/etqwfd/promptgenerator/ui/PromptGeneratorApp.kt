@@ -34,6 +34,7 @@ import com.etqwfd.promptgenerator.data.ReasoningMode
 import com.etqwfd.promptgenerator.data.UpdateRelease
 import com.etqwfd.promptgenerator.ui.components.IOSAlertDialog
 import com.etqwfd.promptgenerator.ui.components.IOSToast
+import com.etqwfd.promptgenerator.ui.screens.ExternalImageScreen
 import com.etqwfd.promptgenerator.ui.screens.HistoryScreen
 import com.etqwfd.promptgenerator.ui.screens.HomeScreen
 import com.etqwfd.promptgenerator.ui.screens.ReasoningScreen
@@ -85,16 +86,16 @@ fun PromptGeneratorApp(container: AppContainer) {
             startDestination = "home",
             modifier = Modifier.fillMaxSize(),
             enterTransition = {
-                slideInHorizontally(animationSpec = tween(320)) { it } + fadeIn(tween(220))
+                slideInHorizontally(animationSpec = tween(220)) { it / 3 } + fadeIn(tween(160))
             },
             exitTransition = {
-                slideOutHorizontally(animationSpec = tween(320)) { -it / 4 } + fadeOut(tween(180))
+                fadeOut(tween(120))
             },
             popEnterTransition = {
-                slideInHorizontally(animationSpec = tween(320)) { -it / 4 } + fadeIn(tween(220))
+                fadeIn(tween(160))
             },
             popExitTransition = {
-                slideOutHorizontally(animationSpec = tween(320)) { it } + fadeOut(tween(180))
+                slideOutHorizontally(animationSpec = tween(200)) { it / 3 } + fadeOut(tween(120))
             }
         ) {
             composable("home") {
@@ -147,6 +148,16 @@ fun PromptGeneratorApp(container: AppContainer) {
                     onBack = { navController.popBackStack() },
                     onToast = showToast,
                     initialTab = 1
+                )
+            }
+            composable("external-image") {
+                val settings by container.settings.settings.collectAsState()
+                ExternalImageScreen(
+                    factory = factory,
+                    settings = settings,
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate("settings") { launchSingleTop = true } },
+                    onToast = showToast
                 )
             }
             composable("translate") {

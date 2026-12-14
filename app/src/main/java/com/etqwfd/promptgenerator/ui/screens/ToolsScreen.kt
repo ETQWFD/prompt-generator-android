@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
@@ -144,6 +145,44 @@ fun ToolsScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            GlassCard(
+                padding = PaddingValues(16.dp),
+                onClick = { onNavigate("external-image") }
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.accent.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Link,
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("外部生图 API", style = MaterialTheme.typography.titleSmall, color = palette.label)
+                        Text(
+                            "直连你的生图 API，不经中转",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.secondaryLabel
+                        )
+                    }
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = palette.tertiaryLabel,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
 

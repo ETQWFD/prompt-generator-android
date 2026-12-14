@@ -11,7 +11,7 @@
 
 ## 下载
 
-- **Release APK**：前往 [GitHub Releases](https://github.com/ETQWFD/prompt-generator-android/releases) 下载 `PromptGenerator-1.0.0-Android.apk`。
+- **Release APK**：前往 [GitHub Releases](https://github.com/ETQWFD/prompt-generator-android/releases) 下载 `PromptGenerator-1.1.0-Android.apk`。
 - 最低系统：Android 8.0（API 26）。
 - 安装包已使用项目 release keystore 签名，可直接侧载安装。
 - 首次使用请进入「我的 → 设置 → API Key」填写自己的火山方舟密钥。
@@ -43,7 +43,23 @@
 ### 7. 历史记录
 所有生成、优化、翻译、推理、识图结果本地持久化，支持关键词搜索、仅看收藏、收藏切换、删除、清空、详情查看、复制与分享。最多保留 1200 条，收藏记录优先保留。
 
-### 8. 设置与自动更新
+### 8. 外部生图 API（1.1.0）
+不经过任何第三方中转，直接请求你填写的 HTTP 端点。支持四种协议：
+
+| 协议 | 请求方式 | 适用服务 |
+| --- | --- | --- |
+| OpenAI 兼容 | `POST /images/generations` | OpenAI、Azure OpenAI、兼容网关 |
+| Nightmare | 通用 JSON：prompt / negative_prompt / width / height / model | Nightmare 风格接口或自建服务 |
+| SD WebUI | `POST /sdapi/v1/txt2img` | Stable Diffusion WebUI、本地生图服务 |
+| 自定义 JSON | 请求体模板 + 响应字段路径 | 任意返回 URL / base64 的 JSON API |
+
+- 接口地址、API Key、模型、尺寸均可在设置页填写，Key 同样使用 Keystore 加密。
+- 自定义模板支持 `{{prompt}}`、`{{negative_prompt}}`、`{{width}}`、`{{height}}`、`{{model}}` 占位。
+- 响应支持 `data.0.url`、`data.0.b64_json`、`images.0`、`output.0` 等路径，也兼容纯 base64 或 `data:image/...;base64,`。
+- 生成结果支持复制链接、打开原图、分享提示词，并自动保存到历史记录。
+- 为兼容本地 Nightmare / SD WebUI，应用允许 HTTP 明文端点；公网接口建议使用 HTTPS。
+
+### 9. 设置与自动更新
 - API Key 加密保存、连接测试、Base URL 与模型 / 接入点 ID 自定义。
 - 深浅色模式、跟随系统外观。
 - GitHub Releases 自动检查更新，启动后静默检查，也可手动触发；发现新版本弹出原生 Alert 并提供下载入口。
@@ -60,6 +76,12 @@
 | 工具页 | 历史页 | 设置页 |
 | --- | --- | --- |
 | _待补充_ | _待补充_ | _待补充_ |
+
+外部生图与接口配置：
+
+| 外部生图 | 接口配置 |
+| --- | --- |
+| ![External Image](docs/screenshots/10-external-image.png) | ![External Config](docs/screenshots/11-external-config.png) |
 
 应用图标：
 
@@ -86,6 +108,21 @@
 | 翻译 / 推理（快速） | `doubao-1-5-pro-32k-250115` |
 
 > 模型与接入点能力以火山方舟控制台为准。若接口返回模型不存在，请填写自己账号下已开通的接入点 ID。
+
+## 外部生图接口配置
+
+进入「工具 → 外部生图 API」或「我的 → 设置 → 外部生图 API」：
+
+1. 选择协议类型：OpenAI 兼容 / Nightmare / SD WebUI / 自定义 JSON。
+2. 填写完整端点地址，例如：
+   - OpenAI：`https://api.openai.com/v1/images/generations`
+   - SD WebUI：`http://127.0.0.1:7860/sdapi/v1/txt2img`
+   - Nightmare：填写服务商提供的完整生成端点
+3. 按需填写 API Key、模型名与尺寸。
+4. 选择「自定义 JSON」时，填写请求体模板与图片字段路径。
+5. 保存后回到外部生图页输入描述，点击「调用外部接口生成」。
+
+> 外部接口的计费、内容审核与图片版权由对应服务商负责。应用只负责发送请求、解析结果与展示图片。
 
 ## 构建
 
@@ -132,12 +169,13 @@ PromptGeneratorAndroid/
 │       │   ├── MainActivity.kt            # edge-to-edge、主题、根导航
 │       │   ├── data/                      # 模型、设置、历史、模板、Keystore
 │       │   ├── network/ArkClient.kt       # 火山方舟 SSE / 多模态 / 重试
+│       │   ├── network/ExternalImageClient.kt # OpenAI / Nightmare / A1111 / 自定义生图
 │       │   ├── core/PromptEngine.kt       # 系统提示词、离线兜底、结果解析
 │       │   ├── core/UpdateChecker.kt      # GitHub Releases + SemVer
 │       │   ├── util/                      # 图片处理、剪贴板、分享、日期
 │       │   ├── ui/theme/                  # iOS 调色板与 Material 主题
 │       │   ├── ui/components/             # 原生风格组件库（无第三方 UI）
-│       │   ├── ui/screens/                # 生成 / 优化 / 识图 / 工具 / 历史 / 设置
+│       │   ├── ui/screens/                # 生成 / 优化 / 识图 / 外部生图 / 工具 / 历史 / 设置
 │       │   └── viewmodel/                 # 8 个 ViewModel
 │       └── res/                           # 主题、FileProvider、启动图标
 ├── gradle/wrapper/
@@ -157,6 +195,7 @@ PromptGeneratorAndroid/
 - **错误处理**：连接超时 20 秒、读取超时 90 秒；最多 3 次指数退避重试；HTTP 401 / 403 / 429 / 5xx 与网络异常均有中文提示。
 - **本地存储**：历史记录写入 `filesDir/history.json`，临时文件 + 原子重命名，避免写坏；设置使用 SharedPreferences；API Key 使用 Android Keystore。
 - **无第三方 UI 库**：仅 AndroidX / Compose 官方组件；所有 Alert、ActionSheet、Toast、加载、输入框、开关均为项目内原生风格实现。
+- **切换性能**：底部标签不再使用 Crossfade 同时绘制新旧两页，改用 `SaveableStateHolder` 即时切换并保留滚动/输入状态；根导航转场缩短到 160–220ms，减少掉帧与延迟感。
 - **自动更新**：请求 `https://api.github.com/repos/ETQWFD/prompt-generator-android/releases/latest`，解析 `tag_name` 并按 SemVer 比较；24 小时内不重复自动检查，手动检查不受限。
 
 ## 隐私与安全

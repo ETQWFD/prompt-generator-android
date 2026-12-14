@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.etqwfd.promptgenerator.core.UpdateChecker
 import com.etqwfd.promptgenerator.data.AppAppearance
+import com.etqwfd.promptgenerator.data.ExternalImageConfig
 import com.etqwfd.promptgenerator.data.HistoryRepository
 import com.etqwfd.promptgenerator.data.SettingsRepository
 import com.etqwfd.promptgenerator.data.UpdateResult
@@ -50,6 +51,11 @@ class SettingsViewModel(
     fun saveModel(modelId: String) {
         settingsRepository.saveModel(modelId)
         _events.tryEmit("默认模型已更新")
+    }
+
+    fun saveExternalImage(config: ExternalImageConfig) {
+        settingsRepository.saveExternalImage(config)
+        _events.tryEmit("外部生图接口已保存")
     }
 
     fun setAppearance(appearance: AppAppearance) {
