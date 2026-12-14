@@ -87,9 +87,9 @@
 
 v1.2.0 新增页面：
 
-| 图片调用软件 | Nightmare 连接 |
-| --- | --- |
-| ![Image App](docs/screenshots/v120-image-app.png) | ![Nightmare](docs/screenshots/v120-nightmare.png) |
+| 图片调用软件 | 今日额度 | Nightmare 连接 |
+| --- | --- | --- |
+| ![Image App](docs/screenshots/v120-image-app.png) | ![Quota](docs/screenshots/v120-quota.png) | ![Nightmare](docs/screenshots/v120-nightmare.png) |
 
 外部生图与接口配置：
 
