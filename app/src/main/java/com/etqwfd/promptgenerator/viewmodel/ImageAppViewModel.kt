@@ -282,4 +282,13 @@ class ImageAppViewModel(
             }
         }
     }
+
+    /** WebView 登录拿到的 Cookie：保存后立刻探测一次，省掉用户再点一次。 */
+    fun importCookie(cookie: String) {
+        val current = settings.settings.value.imageApp
+        settings.saveImageApp(current.copy(officialCookie = cookie))
+        _ui.value = _ui.value.copy(officialCookieDraft = cookie, officialLogs = emptyList())
+        _events.tryEmit("已获取 Cookie，开始探测额度")
+        probeOfficial()
+    }
 }

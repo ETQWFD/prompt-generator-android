@@ -64,7 +64,10 @@ import com.etqwfd.promptgenerator.viewmodel.ImageAppViewModel
 fun ImageAppScreen(
     factory: AppViewModelFactory,
     onBack: () -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    onOpenLogin: (ImageAppTarget) -> Unit = {},
+    importedCookie: String? = null,
+    onCookieConsumed: () -> Unit = {}
 ) {
     val vm: ImageAppViewModel = viewModel(factory = factory)
     val ui by vm.ui.collectAsState()
@@ -76,6 +79,12 @@ fun ImageAppScreen(
         vm.events.collect { onToast(it) }
     }
     LaunchedEffect(Unit) { vm.refreshPresence() }
+    LaunchedEffect(importedCookie) {
+        if (!importedCookie.isNullOrBlank()) {
+            vm.importCookie(importedCookie)
+            onCookieConsumed()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -124,6 +133,22 @@ fun ImageAppScreen(
                     }
                 )
                 Spacer(Modifier.height(10.dp))
+            }
+
+            Spacer(Modifier.height(8.dp))
+            GlassCard(padding = PaddingValues(16.dp)) {
+                Text(
+                    "不想手动填 Cookie？直接在应用内登录一次，登录完成后自动读取。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.secondaryLabel,
+                    lineHeight = 18.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton(
+                    text = "打开${ui.selected.title}登录页，自动获取",
+                    onClick = { onOpenLogin(ui.selected) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Spacer(Modifier.height(8.dp))

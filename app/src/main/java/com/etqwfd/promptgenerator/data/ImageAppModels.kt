@@ -82,8 +82,14 @@ data class ImageAppConfig(
 }
 
 data class NightmareConfig(
-    val packageName: String = "com.etqwfd.nert",
-    val endpoint: String = ""
+    /** Nightmare Mobile 的 applicationId（Play 与 GitHub 包一致）。 */
+    val packageName: String = "com.abrah.nightmare",
+    /** 它自带的本地 API，默认端口 8820，面板里开启。 */
+    val endpoint: String = "http://127.0.0.1:8820",
+    val token: String = "",
+    val steps: Int = 20,
+    val width: Int = 0,
+    val height: Int = 0
 ) {
-    val configured: Boolean get() = packageName.isNotBlank() || endpoint.isNotBlank()
+    val configured: Boolean get() = endpoint.isNotBlank()
 }

@@ -12,8 +12,8 @@
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="text/plain" />
         </intent>
-        <package android:name="com.etqwfd.nert" />
-        <package android:name="com.etqwfd.nightmare" />
+        <package android:name="com.abrah.nightmare.play" />
+        <package android:name="com.abrah.nightmare" />
         <package android:name="com.nert.et" />
         <package android:name="com.nightmare.et" />
     </queries>

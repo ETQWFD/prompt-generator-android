@@ -30,10 +30,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.etqwfd.promptgenerator.AppContainer
 import com.etqwfd.promptgenerator.AppViewModelFactory
+import com.etqwfd.promptgenerator.data.ImageAppTarget
 import com.etqwfd.promptgenerator.data.ReasoningMode
 import com.etqwfd.promptgenerator.data.UpdateRelease
 import com.etqwfd.promptgenerator.ui.components.IOSAlertDialog
 import com.etqwfd.promptgenerator.ui.components.IOSToast
+import com.etqwfd.promptgenerator.ui.screens.CookieLoginScreen
 import com.etqwfd.promptgenerator.ui.screens.ExternalImageScreen
 import com.etqwfd.promptgenerator.ui.screens.HistoryScreen
 import com.etqwfd.promptgenerator.ui.screens.ImageAppScreen
@@ -136,10 +138,33 @@ fun PromptGeneratorApp(container: AppContainer) {
                     onToast = showToast
                 )
             }
-            composable("image-app") {
+            composable("image-app") { entry ->
+                val imported = entry.savedStateHandle
+                    .getStateFlow<String?>("imported_cookie", null)
+                    .collectAsState()
                 ImageAppScreen(
                     factory = factory,
                     onBack = { navController.popBackStack() },
+                    onToast = showToast,
+                    onOpenLogin = { target -> navController.navigate("imageapp-login/${target.name}") },
+                    importedCookie = imported.value,
+                    onCookieConsumed = { entry.savedStateHandle["imported_cookie"] = null }
+                )
+            }
+            composable(
+                route = "imageapp-login/{target}",
+                arguments = listOf(navArgument("target") { type = NavType.StringType })
+            ) { back ->
+                val target = runCatching {
+                    ImageAppTarget.valueOf(back.arguments?.getString("target") ?: ImageAppTarget.DOUBAO.name)
+                }.getOrDefault(ImageAppTarget.DOUBAO)
+                CookieLoginScreen(
+                    target = target,
+                    onBack = { navController.popBackStack() },
+                    onCaptured = { cookie ->
+                        navController.previousBackStackEntry?.savedStateHandle?.set("imported_cookie", cookie)
+                        navController.popBackStack()
+                    },
                     onToast = showToast
                 )
             }

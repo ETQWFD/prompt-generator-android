@@ -18,10 +18,9 @@ object NightmareBridge {
 
     /** 常见包名，按优先级尝试。新增适配只需在这里补一行。 */
     private val candidatePackages = listOf(
-        "com.etqwfd.nert",
-        "com.etqwfd.nightmare",
-        "com.nert.et",
-        "com.nightmare.et"
+        // Nightmare Mobile：github.com/AbrahamPaulJ/nightmare-mobile
+        "com.abrah.nightmare.play",
+        "com.abrah.nightmare"
     )
 
     data class Result(val delivered: Boolean, val targetPackage: String? = null, val viaHttp: Boolean = false)

@@ -67,6 +67,10 @@
 
 我的 → **Nightmare 连接**：包名可改、安装检测、直接打开、HTTP 端点测试，以及把当前提示语一键投递给 NERT（`ACTION_SEND` + `nightmare://prompt`，失败回退系统分享面板）。
 
+### 12. 应用内登录取 Cookie 与 Nightmare 本地 API（1.3.0）
+- **登录即取**：我的 → 图片调用软件 →「打开豆包 / 夸克登录页，自动获取」，WebView 里登录一次，点「已登录，导入 Cookie」即可，不需要抓包工具。
+- **Nightmare**：默认 `http://127.0.0.1:8820`，包名 `com.abrah.nightmare`（Play 版 `.play`）。在 Nightmare 的 Settings → Advanced → API 打开监听，把 token 填进来，可测活、列模型、看进度、出图、取消。
+
 ### 11. 官方同源额度读取（1.2.1）
 豆包 / 夸克客户端内部就是带登录 Cookie 请求自家 HTTP 接口。应用复刻同一套调用：
 
@@ -106,6 +110,12 @@ v1.2.1 官方同源额度接口：
 | 官方接口 |
 | --- |
 | ![Official](docs/screenshots/v121-official.png) |
+
+v1.3.0 登录取 Cookie 与 Nightmare：
+
+| 应用内登录 | Nightmare 连接 |
+| --- | --- |
+| ![Login](docs/screenshots/v130-login.png) | ![Nightmare](docs/screenshots/v130-nightmare.png) |
 
 外部生图与接口配置：
 

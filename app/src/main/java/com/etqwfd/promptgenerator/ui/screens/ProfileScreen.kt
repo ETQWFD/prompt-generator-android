@@ -232,7 +232,7 @@ fun ProfileScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Bolt,
                     title = "Nightmare 连接",
-                    subtitle = "包名、HTTP 端点与直投测试",
+                    subtitle = "本机 API 8820 · token · 直接出图",
                     onClick = { onNavigate("nightmare") }
                 )
                 CardDivider(Modifier.padding(start = 58.dp))

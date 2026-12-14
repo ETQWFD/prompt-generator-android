@@ -13,6 +13,7 @@ class SettingsRepository(context: Context) {
     private val externalSecureKeyStore = SecureKeyStore("external_image_api_key_v1")
     private val quotaSecureKeyStore = SecureKeyStore("image_app_quota_key_v1")
     private val officialCookieStore = SecureKeyStore("image_app_official_cookie_v1")
+    private val nightmareTokenStore = SecureKeyStore("nightmare_token_v1")
 
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -69,10 +70,18 @@ class SettingsRepository(context: Context) {
             officialHitImagePath = prefs.getString(KEY_OFFICIAL_HIT_IMAGE_PATH, "").orEmpty(),
             officialHitVideoPath = prefs.getString(KEY_OFFICIAL_HIT_VIDEO_PATH, "").orEmpty()
         )
+        val nightmareToken = runCatching {
+            nightmareTokenStore.decrypt(prefs.getString(KEY_NIGHTMARE_TOKEN, "").orEmpty())
+        }.getOrDefault("")
         val nightmare = NightmareConfig(
             packageName = prefs.getString(KEY_NIGHTMARE_PACKAGE, null)
                 ?.takeIf { it.isNotBlank() } ?: NightmareConfig().packageName,
-            endpoint = prefs.getString(KEY_NIGHTMARE_ENDPOINT, "").orEmpty()
+            endpoint = prefs.getString(KEY_NIGHTMARE_ENDPOINT, null)
+                ?.takeIf { it.isNotBlank() } ?: NightmareConfig().endpoint,
+            token = nightmareToken,
+            steps = prefs.getInt(KEY_NIGHTMARE_STEPS, 20),
+            width = prefs.getInt(KEY_NIGHTMARE_WIDTH, 0),
+            height = prefs.getInt(KEY_NIGHTMARE_HEIGHT, 0)
         )
         return AppSettings(
             apiKey = apiKey,
@@ -160,8 +169,18 @@ class SettingsRepository(context: Context) {
         prefs.edit()
             .putString(KEY_NIGHTMARE_PACKAGE, config.packageName.trim())
             .putString(KEY_NIGHTMARE_ENDPOINT, config.endpoint.trim())
+            .putString(KEY_NIGHTMARE_TOKEN, runCatching { nightmareTokenStore.encrypt(config.token.trim()) }.getOrDefault(""))
+            .putInt(KEY_NIGHTMARE_STEPS, config.steps)
+            .putInt(KEY_NIGHTMARE_WIDTH, config.width)
+            .putInt(KEY_NIGHTMARE_HEIGHT, config.height)
             .apply()
-        _settings.value = _settings.value.copy(nightmare = config.copy(packageName = config.packageName.trim(), endpoint = config.endpoint.trim()))
+        _settings.value = _settings.value.copy(
+            nightmare = config.copy(
+                packageName = config.packageName.trim(),
+                endpoint = config.endpoint.trim(),
+                token = config.token.trim()
+            )
+        )
     }
 
     fun saveAppearance(appearance: AppAppearance) {
@@ -210,5 +229,9 @@ class SettingsRepository(context: Context) {
         const val KEY_OFFICIAL_HIT_VIDEO_PATH = "image_app_official_hit_video_path"
         const val KEY_NIGHTMARE_PACKAGE = "nightmare_package"
         const val KEY_NIGHTMARE_ENDPOINT = "nightmare_endpoint"
+        const val KEY_NIGHTMARE_TOKEN = "nightmare_token_encrypted"
+        const val KEY_NIGHTMARE_STEPS = "nightmare_steps"
+        const val KEY_NIGHTMARE_WIDTH = "nightmare_width"
+        const val KEY_NIGHTMARE_HEIGHT = "nightmare_height"
     }
 }

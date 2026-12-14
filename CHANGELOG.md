@@ -2,19 +2,15 @@
 
 本项目遵循 [语义化版本 SemVer](https://semver.org/lang/zh-CN/)。
 
-## [1.1.0] - 2026-12-14
+## [1.3.0] - 2026-12-14
 
 ### 新增
-- 外部生图 API：直连 OpenAI 兼容、Nightmare 通用 JSON、SD WebUI txt2img 与自定义 JSON 四种协议。
-- 外部接口配置：端点、加密 API Key、模型、尺寸、自定义请求体与响应字段路径。
-- 外部生图页面：生成、预览、复制链接、打开原图、分享提示词、自动保存历史。
-- 允许 HTTP 明文端点，兼容本地 Nightmare / SD WebUI。
+- **应用内登录自动取 Cookie**：我的 → 图片调用软件 →「打开豆包 / 夸克登录页，自动获取」，用系统 WebView 打开官网，登录完成后一键读取 CookieManager，直接写入配置并自动探测额度。不用抓包工具，也不用开发者工具手抄。
+- Nightmare 适配官方仓库 `AbrahamPaulJ/nightmare-mobile`：`/info` 免 token 测活、`/sdapi/v1/sd-models` 取模型、`/sdapi/v1/progress` 取进度、`/run` 出图、`/cancel` 中断，端口 8820，Bearer token。
+- 包名同时识别 `com.abrah.nightmare`（GitHub APK）与 `com.abrah.nightmare.play`（Play 测试版）。
 
-### 优化
-- 修复底部标签切换卡顿：移除 Crossfade 双页同时绘制，改用 `SaveableStateHolder` 保留页面状态并即时切换。
-- 根导航转场由 320ms 缩短到 160–220ms，降低转场延迟。
-- 修复 API 地址输入框长 URL 被截断的问题。
-- 外部生图尺寸按钮改为 2×2 布局，避免 `1024x1024` 文字被裁切。
+### 修复
+- Nightmare 页缺少 `viewModel` 导入导致编译失败；`CookieLoginScreen` 误引入内部 `weight`。
 
 ## [1.2.1] - 2026-12-14
 
@@ -68,3 +64,17 @@
 ### 已知说明
 - 需用户自备火山方舟 API Key，应用不内置任何密钥。
 - 未配置 API Key 时，生成与优化可使用离线增强模板；识图、翻译与推理需要在线模型。
+
+## [1.1.0] - 2026-12-14
+
+### 新增
+- 外部生图 API：直连 OpenAI 兼容、Nightmare 通用 JSON、SD WebUI txt2img 与自定义 JSON 四种协议。
+- 外部接口配置：端点、加密 API Key、模型、尺寸、自定义请求体与响应字段路径。
+- 外部生图页面：生成、预览、复制链接、打开原图、分享提示词、自动保存历史。
+- 允许 HTTP 明文端点，兼容本地 Nightmare / SD WebUI。
+
+### 优化
+- 修复底部标签切换卡顿：移除 Crossfade 双页同时绘制，改用 `SaveableStateHolder` 保留页面状态并即时切换。
+- 根导航转场由 320ms 缩短到 160–220ms，降低转场延迟。
+- 修复 API 地址输入框长 URL 被截断的问题。
+- 外部生图尺寸按钮改为 2×2 布局，避免 `1024x1024` 文字被裁切。
